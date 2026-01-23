@@ -15,7 +15,10 @@ export function SearchView() {
         setLoading,
         setError,
         isLoading,
-        error
+        error,
+        solvedProblemIds,
+        targetIndustry,
+        setTargetIndustry
     } = useStore();
 
     const abortRef = useRef<boolean>(false);
@@ -68,7 +71,7 @@ export function SearchView() {
                 return;
             }
 
-            const result = await sidecar.search(selectedSources, skills);
+            const result = await sidecar.search(selectedSources, skills, solvedProblemIds, targetIndustry);
 
             // Check if aborted
             if (abortRef.current) {
@@ -76,6 +79,7 @@ export function SearchView() {
                 return;
             }
 
+            // We don't filter here anymore because the sidecar does it and guarantees a result
             setProblems(result.problems);
             setCurrentView('results');
         } catch (err) {
@@ -176,6 +180,21 @@ export function SearchView() {
                             </button>
                         ))}
                     </div>
+                </div>
+
+                {/* Industry / Niche */}
+                <div className="mb-8">
+                    <label className="block text-sm font-medium text-slate-300 mb-2">
+                        Target Industry / Niche <span className="text-xs text-slate-500">(Optional)</span>
+                    </label>
+                    <input
+                        type="text"
+                        value={targetIndustry}
+                        onChange={(e) => setTargetIndustry(e.target.value)}
+                        placeholder="e.g. Real Estate, Dentistry, E-commerce..."
+                        disabled={isLoading}
+                        className="w-full px-4 py-3 bg-slate-800/50 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all disabled:opacity-50"
+                    />
                 </div>
 
                 {/* Skills */}

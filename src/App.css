@@ -21,3 +21,9 @@
     background-color: #0F172A;
   }
 }
+
+/* Global Button Click Animation */
+button:not(:disabled):active {
+  transform: scale(0.98);
+  transition: transform 0.05s ease-in-out;
+}

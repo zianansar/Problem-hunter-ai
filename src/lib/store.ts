@@ -39,6 +39,8 @@ interface AppState {
     // Search
     selectedSources: ('reddit' | 'linkedin' | 'twitter')[];
     toggleSource: (source: 'reddit' | 'linkedin' | 'twitter') => void;
+    targetIndustry: string;
+    setTargetIndustry: (industry: string) => void;
     skills: string[];
     setSkills: (skills: string[]) => void;
 
@@ -76,6 +78,11 @@ interface AppState {
     queuedProblems: Problem[];
     addToQueue: (problem: Problem) => void;
     removeFromQueue: (id: string) => void;
+
+    // Solved Problems
+    solvedProblemIds: string[];
+    markProblemAsSolved: (id: string) => void;
+    clearSolvedProblems: () => void;
 }
 
 export const useStore = create<AppState>((set) => ({
@@ -90,6 +97,8 @@ export const useStore = create<AppState>((set) => ({
             ? state.selectedSources.filter(s => s !== source)
             : [...state.selectedSources, source]
     })),
+    targetIndustry: '',
+    setTargetIndustry: (industry) => set({ targetIndustry: industry }),
     skills: ['API Integration', 'Data Pipeline', 'Notification Systems'],
     setSkills: (skills) => set({ skills }),
 
@@ -130,5 +139,17 @@ export const useStore = create<AppState>((set) => ({
     })),
     removeFromQueue: (id) => set((state) => ({
         queuedProblems: state.queuedProblems.filter(p => p.id !== id)
-    }))
+    })),
+
+    // Solved Problems
+    solvedProblemIds: JSON.parse(localStorage.getItem('problemhunter_solved_ids') || '[]'),
+    markProblemAsSolved: (id) => set((state) => {
+        const newSolvedIds = [...state.solvedProblemIds, id];
+        localStorage.setItem('problemhunter_solved_ids', JSON.stringify(newSolvedIds));
+        return { solvedProblemIds: newSolvedIds };
+    }),
+    clearSolvedProblems: () => set(() => {
+        localStorage.removeItem('problemhunter_solved_ids');
+        return { solvedProblemIds: [] };
+    })
 }));

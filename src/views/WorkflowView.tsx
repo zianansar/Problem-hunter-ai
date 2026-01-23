@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useStore } from '../lib/store';
 import { sidecar } from '../lib/sidecar';
 
@@ -12,8 +13,11 @@ export function WorkflowView() {
         setLoading,
         setError,
         isLoading,
-        error
+        error,
+        markProblemAsSolved
     } = useStore();
+
+    const [showCopyFeedback, setShowCopyFeedback] = useState(false);
 
     if (!selectedProblem || !selectedSolution) {
         return (
@@ -30,6 +34,7 @@ export function WorkflowView() {
         try {
             const result = await (sidecar as any).generateWorkflow(selectedProblem, selectedSolution);
             setWorkflowJson(JSON.stringify(result.workflow, null, 2));
+            markProblemAsSolved(selectedProblem.id);
         } catch (err) {
             setError(err instanceof Error ? err.message : 'Failed to generate workflow');
         } finally {
@@ -50,6 +55,12 @@ export function WorkflowView() {
         } finally {
             setLoading(false);
         }
+    };
+
+    const handleCopy = () => {
+        navigator.clipboard.writeText(workflowJson);
+        setShowCopyFeedback(true);
+        setTimeout(() => setShowCopyFeedback(false), 2000);
     };
 
     const handleDownloadWorkflow = () => {
@@ -181,12 +192,19 @@ export function WorkflowView() {
                         <div className="flex items-center justify-between mb-4">
                             <h2 className="text-lg font-semibold text-white">Generated n8n Workflow</h2>
                             <div className="flex gap-2">
-                                <button
-                                    onClick={() => navigator.clipboard.writeText(workflowJson)}
-                                    className="px-3 py-1.5 text-sm bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 transition-all"
-                                >
-                                    📋 Copy
-                                </button>
+                                <div className="relative">
+                                    <button
+                                        onClick={handleCopy}
+                                        className="px-3 py-1.5 text-sm bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 transition-all"
+                                    >
+                                        📋 Copy
+                                    </button>
+                                    {showCopyFeedback && (
+                                        <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 text-white text-xs rounded shadow-lg whitespace-nowrap animate-in fade-in zoom-in duration-200">
+                                            Copied!
+                                        </div>
+                                    )}
+                                </div>
                                 <button
                                     onClick={handleDownloadWorkflow}
                                     className="px-3 py-1.5 text-sm bg-slate-700 text-slate-300 rounded-lg hover:bg-slate-600 transition-all"

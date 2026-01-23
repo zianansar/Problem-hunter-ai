@@ -53,15 +53,16 @@ class MockSidecarBridge {
         console.log('API key set');
     }
 
-    async search(sources: string[], skills: string[]): Promise<SearchResult> {
+    async search(sources: string[], skills: string[], ignoredIds: string[] = [], industry: string = ''): Promise<SearchResult> {
         await new Promise(resolve => setTimeout(resolve, 2000));
 
         const mockProblems: Problem[] = [];
+        const industrySuffix = industry ? ` in ${industry}` : '';
 
         if (sources.includes('reddit')) {
             mockProblems.push({
                 id: 'prob-1',
-                title: 'Manual Invoice Data Entry Taking 4+ Hours Weekly',
+                title: `Manual Invoice Data Entry${industrySuffix} Taking 4+ Hours Weekly`,
                 originalText: 'Every week I spend about 4 hours copying data from PDF invoices into our accounting system. There has to be a better way to do this!',
                 sourceUrl: 'https://reddit.com/r/smallbusiness/example1',
                 sourcePlatform: 'reddit',
@@ -74,7 +75,7 @@ class MockSidecarBridge {
         if (sources.includes('linkedin')) {
             mockProblems.push({
                 id: 'prob-2',
-                title: 'CRM Data Sync Across 5 Platforms',
+                title: `CRM Data Sync Across 5 Platforms${industrySuffix}`,
                 originalText: 'Our sales team wastes so much time manually updating customer info across HubSpot, Salesforce, and 3 other tools. Anyone solved this?',
                 sourceUrl: 'https://linkedin.com/post/example2',
                 sourcePlatform: 'linkedin',
@@ -87,7 +88,7 @@ class MockSidecarBridge {
         if (sources.includes('twitter')) {
             mockProblems.push({
                 id: 'prob-3',
-                title: 'Competitor Price Monitoring & Alerts',
+                title: `Competitor Price Monitoring & Alerts${industrySuffix}`,
                 originalText: 'I wish there was a way to automatically track competitor prices and alert me when they change. Manual checking is killing me 😩',
                 sourceUrl: 'https://twitter.com/example/status/3',
                 sourcePlatform: 'twitter',
@@ -97,21 +98,54 @@ class MockSidecarBridge {
             });
         }
 
-        if (mockProblems.length === 0) {
-            mockProblems.push({
-                id: 'prob-default',
-                title: 'Email Attachment Processing Automation',
-                originalText: 'We receive hundreds of emails with attachments daily. Someone has to manually download, rename, and organize them. So tedious!',
-                sourceUrl: 'https://reddit.com/r/automation/example',
+        // Filter out ignored IDs
+        let filteredProblems = mockProblems.filter(p => !ignoredIds.includes(p.id));
+
+        // INFINITE FALLBACK GENERATOR
+        // If we filtered everything out, OR just to ensure we always have "fresh" content every day
+        if (filteredProblems.length === 0) {
+            const timestamp = Date.now();
+            const dateStr = new Date().toLocaleDateString();
+
+            const templates = [
+                {
+                    title: `Automated Lead Qualification${industrySuffix}`,
+                    text: `We get so many leads${industry ? ` in the ${industry} space` : ''} but 80% are unqualified. Need a way to auto-score them based on their initial inquiry.`
+                },
+                {
+                    title: `Social Media Content Repurposing${industrySuffix}`,
+                    text: `Creating content for 5 different platforms for our ${industry || 'business'} is exhausting. Need to automate taking one video and cutting it into clips/posts.`
+                },
+                {
+                    title: `Onboarding Automation${industrySuffix}`,
+                    text: `New client onboarding takes 3 days of manual emails and doc signing. We need to streamline this flow.`
+                },
+                {
+                    title: `Review Management System${industrySuffix}`,
+                    text: `Tracking reviews across Google, Yelp, and industry-specific sites is impossible manually. Need a central dashboard.`
+                }
+            ];
+
+            // Pick a random template based on timestamp to simulate "Daily" freshness but consistent for the session if needed
+            // Actually, let's just make it random so they always get something new if they keep searching
+            const randomTemplate = templates[Math.floor(Math.random() * templates.length)];
+
+            const newProblem: Problem = {
+                id: `daily-${timestamp}`,
+                title: randomTemplate.title,
+                originalText: randomTemplate.text,
+                sourceUrl: `https://reddit.com/r/${industry ? industry.replace(/\s+/g, '') : 'automation'}/new`,
                 sourcePlatform: 'reddit',
-                automationScore: 8,
+                automationScore: Math.floor(Math.random() * 3) + 7, // 7-9
                 skillMatch: skills,
-                suggestedApproach: 'Email trigger → Attachment extraction → AI classification → Cloud storage organization'
-            });
+                suggestedApproach: 'AI Analysis → Automated Routing → Database Sync'
+            };
+
+            filteredProblems.push(newProblem);
         }
 
-        mockProblems.forEach(p => this.problems.set(p.id, p));
-        return { problems: mockProblems };
+        filteredProblems.forEach(p => this.problems.set(p.id, p));
+        return { problems: filteredProblems };
     }
 
     async getSolutionOptions(problemId: string): Promise<{ solutions: SolutionOption[] }> {

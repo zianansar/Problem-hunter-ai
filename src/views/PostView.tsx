@@ -1,10 +1,26 @@
+import { useState } from 'react';
 import { useStore } from '../lib/store';
 
 export function PostView() {
-    const { linkedInPost, setCurrentView, selectedProblem } = useStore();
+    const { linkedInPost, setCurrentView, selectedProblem, clearSolvedProblems } = useStore();
+    const [showCopyFeedback, setShowCopyFeedback] = useState(false);
 
     const handleCopy = () => {
         navigator.clipboard.writeText(linkedInPost);
+        setShowCopyFeedback(true);
+
+        // Wait for feedback to be visible then redirect
+        setTimeout(() => {
+            setShowCopyFeedback(false);
+            handleNewSearch();
+        }, 1500);
+    };
+
+    const handleClearHistory = () => {
+        if (confirm('Are you sure you want to clear your solved problems history? Previous problems may reappear in searches.')) {
+            clearSolvedProblems();
+            alert('History cleared!');
+        }
     };
 
     const handleNewSearch = () => {
@@ -67,17 +83,33 @@ export function PostView() {
 
                 {/* Actions */}
                 <div className="flex gap-4">
-                    <button
-                        onClick={handleCopy}
-                        className="flex-1 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-semibold rounded-xl shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 transition-all"
-                    >
-                        📋 Copy to Clipboard
-                    </button>
+                    <div className="flex-1 relative">
+                        <button
+                            onClick={handleCopy}
+                            className="w-full py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-semibold rounded-xl shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 transition-all"
+                        >
+                            📋 Copy to Clipboard
+                        </button>
+                        {showCopyFeedback && (
+                            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 bg-black/90 text-white text-xs rounded shadow-lg whitespace-nowrap animate-in fade-in zoom-in duration-200">
+                                Copied!
+                            </div>
+                        )}
+                    </div>
                     <button
                         onClick={handleNewSearch}
                         className="flex-1 py-3 bg-slate-700 text-white font-semibold rounded-xl hover:bg-slate-600 transition-all"
                     >
                         🎯 New Hunt
+                    </button>
+                </div>
+
+                <div className="mt-4 flex justify-center">
+                    <button
+                        onClick={handleClearHistory}
+                        className="text-xs text-slate-500 hover:text-red-400 transition-colors"
+                    >
+                        🗑️ Clear Solved History
                     </button>
                 </div>
 
