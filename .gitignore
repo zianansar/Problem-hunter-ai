@@ -16,9 +16,22 @@ dist-ssr
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Rust / Tauri
+src-tauri/target/
+target/
+**/*.rs.bk
+
+# Env
+.env
+.env.production
+.env.development
+*.local
+
+# OS
+Thumbs.db
 .DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+
+# Agent
+_bmad-output/brainstorming/
+_bmad-output/tmp/
