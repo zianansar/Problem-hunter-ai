@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git add:*)",
+      "Bash(git commit -m \"$\\(cat <<''EOF''\nComplete brainstorming session: AutoApplier product concept\n\n73 ideas generated across First Principles, SCAMPER, and Role Playing techniques.\nCore value prop: \"Wake up to client conversations in your Upwork inbox\"\nNorth star metric: 70-80% reply rate\n\nCo-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>\nEOF\n\\)\")",
+      "Bash(git push)",
+      "WebSearch"
+    ]
+  }
+}
