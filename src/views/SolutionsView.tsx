@@ -109,7 +109,6 @@ export function SolutionsView() {
         selectedSolution,
         selectSolution,
         setCurrentView,
-        setLoading,
         setError,
         isLoading,
         error
@@ -126,7 +125,9 @@ export function SolutionsView() {
     const handleSelectSolution = (solution: SolutionOption) => {
         selectSolution(solution);
         // Store the selection in sidecar for workflow generation
-        (sidecar as any).setSolutionForProblem(selectedProblem.id, solution);
+        if (selectedProblem) {
+            (sidecar as any).setSolutionForProblem(selectedProblem.id, solution);
+        }
     };
 
     const handleContinue = () => {

@@ -17,6 +17,7 @@
           "args": true
         }
       ]
-    }
+    },
+    "store:default"
   ]
 }

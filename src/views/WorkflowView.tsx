@@ -58,13 +58,15 @@ export function WorkflowView() {
     };
 
     const handleCopy = () => {
-        navigator.clipboard.writeText(workflowJson);
-        setShowCopyFeedback(true);
-        setTimeout(() => setShowCopyFeedback(false), 2000);
+        if (workflowJson) {
+            navigator.clipboard.writeText(workflowJson);
+            setShowCopyFeedback(true);
+            setTimeout(() => setShowCopyFeedback(false), 2000);
+        }
     };
 
     const handleDownloadWorkflow = () => {
-        const blob = new Blob([workflowJson], { type: 'application/json' });
+        const blob = new Blob([workflowJson || ''], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

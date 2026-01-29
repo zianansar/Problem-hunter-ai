@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../lib/store';
 import { sidecar } from '../lib/sidecar';
 
@@ -18,11 +18,14 @@ export function SearchView() {
         error,
         solvedProblemIds,
         targetIndustry,
-        setTargetIndustry
+        setTargetIndustry,
+        apiProvider
     } = useStore();
 
     const abortRef = useRef<boolean>(false);
     const apiKeySaved = useRef<boolean>(false);
+
+    const [status, setStatus] = useState<string>('');
 
     // Load saved API key on mount
     useEffect(() => {
@@ -59,6 +62,7 @@ export function SearchView() {
 
         abortRef.current = false;
         setLoading(true);
+        setStatus('Initializing...');
         setError(null);
 
         try {
@@ -71,7 +75,14 @@ export function SearchView() {
                 return;
             }
 
-            const result = await sidecar.search(selectedSources, skills, solvedProblemIds, targetIndustry);
+            const result = await sidecar.search(
+                selectedSources,
+                skills,
+                solvedProblemIds,
+                targetIndustry,
+                apiProvider,
+                (msg) => setStatus(msg)
+            );
 
             // Check if aborted
             if (abortRef.current) {
@@ -83,11 +94,13 @@ export function SearchView() {
             setProblems(result.problems);
             setCurrentView('results');
         } catch (err) {
+            console.error(err);
             if (!abortRef.current) {
                 setError(err instanceof Error ? err.message : 'Search failed');
             }
         } finally {
             setLoading(false);
+            setStatus('');
         }
     };
 
@@ -246,7 +259,7 @@ export function SearchView() {
                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
                                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                             </svg>
-                            Stop Hunting
+                            {status || 'Stop Hunting'}
                         </span>
                     </button>
                 ) : (

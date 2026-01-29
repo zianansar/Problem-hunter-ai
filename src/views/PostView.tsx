@@ -6,14 +6,16 @@ export function PostView() {
     const [showCopyFeedback, setShowCopyFeedback] = useState(false);
 
     const handleCopy = () => {
-        navigator.clipboard.writeText(linkedInPost);
-        setShowCopyFeedback(true);
+        if (linkedInPost) {
+            navigator.clipboard.writeText(linkedInPost);
+            setShowCopyFeedback(true);
 
-        // Wait for feedback to be visible then redirect
-        setTimeout(() => {
-            setShowCopyFeedback(false);
-            handleNewSearch();
-        }, 1500);
+            // Wait for feedback to be visible then redirect
+            setTimeout(() => {
+                setShowCopyFeedback(false);
+                handleNewSearch();
+            }, 1500);
+        }
     };
 
     const handleClearHistory = () => {
@@ -71,14 +73,14 @@ export function PostView() {
 
                     <div className="prose prose-invert max-w-none">
                         <pre className="whitespace-pre-wrap text-slate-200 font-sans text-sm leading-relaxed bg-transparent p-0 m-0">
-                            {linkedInPost}
+                            {linkedInPost || ''}
                         </pre>
                     </div>
                 </div>
 
                 {/* Character Count */}
                 <div className="text-right text-sm text-slate-500 mb-6">
-                    {linkedInPost.length} / 3000 characters
+                    {(linkedInPost || '').length} / 3000 characters
                 </div>
 
                 {/* Actions */}

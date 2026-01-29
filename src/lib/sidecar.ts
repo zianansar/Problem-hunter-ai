@@ -35,117 +35,89 @@ interface SolutionOption {
     limitations: string[];
 }
 
-class MockSidecarBridge {
+import { invoke } from '@tauri-apps/api/core';
+
+interface RawContent {
+    source: string;
+    original_text: string;
+    author_id: string | null;
+    url: string | null;
+    timestamp: string;
+}
+
+interface SearchResult {
+    query: string;
+    contents: RawContent[];
+}
+
+class SidecarBridge {
     private apiKey: string = '';
     private problems: Map<string, Problem> = new Map();
     private selectedSolutions: Map<string, SolutionOption> = new Map();
 
     async start(): Promise<void> {
-        console.log('Sidecar bridge initialized (mock mode)');
+        console.log('Sidecar bridge initialized (Rust mode)');
     }
 
     async stop(): Promise<void> {
-        console.log('Sidecar bridge stopped');
+        // No-op
     }
 
     async initialize(apiKey: string): Promise<void> {
         this.apiKey = apiKey;
-        console.log('API key set');
     }
 
-    async search(sources: string[], skills: string[], ignoredIds: string[] = [], industry: string = ''): Promise<SearchResult> {
-        await new Promise(resolve => setTimeout(resolve, 2000));
+    async search(
+        sources: string[],
+        _skills: string[],
+        ignoredIds: string[] = [],
+        industry: string = '',
+        provider: string = 'groq',
+        onStatusUpdate?: (status: string) => void
+    ): Promise<{ problems: Problem[] }> {
 
-        const mockProblems: Problem[] = [];
-        const industrySuffix = industry ? ` in ${industry}` : '';
+        const query = industry ? `problems in ${industry} industry` : "business process automation problems";
 
-        if (sources.includes('reddit')) {
-            mockProblems.push({
-                id: 'prob-1',
-                title: `Manual Invoice Data Entry${industrySuffix} Taking 4+ Hours Weekly`,
-                originalText: 'Every week I spend about 4 hours copying data from PDF invoices into our accounting system. There has to be a better way to do this!',
-                sourceUrl: 'https://reddit.com/r/smallbusiness/example1',
-                sourcePlatform: 'reddit',
-                automationScore: 9,
-                skillMatch: skills.slice(0, 2),
-                suggestedApproach: 'PDF parsing with AI extraction → Data validation → Accounting API integration'
+        if (onStatusUpdate) onStatusUpdate(`Scraping ${sources.join(', ')}...`);
+
+        try {
+            // 1. Call Scraper Service
+            const searchResult = await invoke<SearchResult>('search_problems', {
+                query,
+                platforms: sources
             });
-        }
 
-        if (sources.includes('linkedin')) {
-            mockProblems.push({
-                id: 'prob-2',
-                title: `CRM Data Sync Across 5 Platforms${industrySuffix}`,
-                originalText: 'Our sales team wastes so much time manually updating customer info across HubSpot, Salesforce, and 3 other tools. Anyone solved this?',
-                sourceUrl: 'https://linkedin.com/post/example2',
-                sourcePlatform: 'linkedin',
-                automationScore: 8,
-                skillMatch: skills.slice(0, 2),
-                suggestedApproach: 'Webhook triggers → Data transformation → Multi-platform API sync with conflict resolution'
-            });
-        }
+            const problems: Problem[] = [];
+            const total = searchResult.contents.length;
 
-        if (sources.includes('twitter')) {
-            mockProblems.push({
-                id: 'prob-3',
-                title: `Competitor Price Monitoring & Alerts${industrySuffix}`,
-                originalText: 'I wish there was a way to automatically track competitor prices and alert me when they change. Manual checking is killing me 😩',
-                sourceUrl: 'https://twitter.com/example/status/3',
-                sourcePlatform: 'twitter',
-                automationScore: 7,
-                skillMatch: skills.slice(0, 1),
-                suggestedApproach: 'Scheduled web scraping → Price comparison logic → Slack/Email notifications'
-            });
-        }
+            // 2. Analyze each result
+            for (let i = 0; i < total; i++) {
+                const content = searchResult.contents[i];
+                if (onStatusUpdate) onStatusUpdate(`Analyzing result ${i + 1} of ${total}...`);
 
-        // Filter out ignored IDs
-        let filteredProblems = mockProblems.filter(p => !ignoredIds.includes(p.id));
+                try {
+                    // Call AI Analysis Service
+                    const problem = await invoke<Problem>('analyze_problem', {
+                        text: content.original_text,
+                        source: content.source,
+                        provider: provider
+                    });
 
-        // INFINITE FALLBACK GENERATOR
-        // If we filtered everything out, OR just to ensure we always have "fresh" content every day
-        if (filteredProblems.length === 0) {
-            const timestamp = Date.now();
-            const dateStr = new Date().toLocaleDateString();
-
-            const templates = [
-                {
-                    title: `Automated Lead Qualification${industrySuffix}`,
-                    text: `We get so many leads${industry ? ` in the ${industry} space` : ''} but 80% are unqualified. Need a way to auto-score them based on their initial inquiry.`
-                },
-                {
-                    title: `Social Media Content Repurposing${industrySuffix}`,
-                    text: `Creating content for 5 different platforms for our ${industry || 'business'} is exhausting. Need to automate taking one video and cutting it into clips/posts.`
-                },
-                {
-                    title: `Onboarding Automation${industrySuffix}`,
-                    text: `New client onboarding takes 3 days of manual emails and doc signing. We need to streamline this flow.`
-                },
-                {
-                    title: `Review Management System${industrySuffix}`,
-                    text: `Tracking reviews across Google, Yelp, and industry-specific sites is impossible manually. Need a central dashboard.`
+                    // Filter ignored
+                    if (!ignoredIds.includes(problem.id)) {
+                        problems.push(problem);
+                        this.problems.set(problem.id, problem);
+                    }
+                } catch (e) {
+                    console.error("Failed to analyze content", e);
                 }
-            ];
+            }
 
-            // Pick a random template based on timestamp to simulate "Daily" freshness but consistent for the session if needed
-            // Actually, let's just make it random so they always get something new if they keep searching
-            const randomTemplate = templates[Math.floor(Math.random() * templates.length)];
-
-            const newProblem: Problem = {
-                id: `daily-${timestamp}`,
-                title: randomTemplate.title,
-                originalText: randomTemplate.text,
-                sourceUrl: `https://reddit.com/r/${industry ? industry.replace(/\s+/g, '') : 'automation'}/new`,
-                sourcePlatform: 'reddit',
-                automationScore: Math.floor(Math.random() * 3) + 7, // 7-9
-                skillMatch: skills,
-                suggestedApproach: 'AI Analysis → Automated Routing → Database Sync'
-            };
-
-            filteredProblems.push(newProblem);
+            return { problems };
+        } catch (e) {
+            console.error("Search failed", e);
+            throw e;
         }
-
-        filteredProblems.forEach(p => this.problems.set(p.id, p));
-        return { problems: filteredProblems };
     }
 
     async getSolutionOptions(problemId: string): Promise<{ solutions: SolutionOption[] }> {
@@ -1065,4 +1037,4 @@ If you're dealing with repetitive tasks eating up your time—let's talk about w
     }
 }
 
-export const sidecar = new MockSidecarBridge();
+export const sidecar = new SidecarBridge();
